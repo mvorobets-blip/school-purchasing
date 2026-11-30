@@ -51,10 +51,10 @@
       "mcp__supabase__search_docs"
     ],
     "ask": [
-      "mcp__vercel__filter_project_envs",
       "mcp__supabase__execute_sql"
     ],
     "deny": [
+      "mcp__vercel__filter_project_envs",
       "Edit",
       "Write",
       "NotebookEdit",
