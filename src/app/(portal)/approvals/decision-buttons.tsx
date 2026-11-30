@@ -17,6 +17,7 @@ import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { messageFor } from "@/lib/org/messages";
 import { REASON_LIMIT } from "@/lib/purchase/form";
+import type { DecisionReturn } from "@/lib/purchase/decision-ok";
 import { decidePurchase, type DecisionState } from "./actions";
 
 const idle: DecisionState = { status: "idle", message: "" };
@@ -41,7 +42,17 @@ const REASON_DIALOG: Record<
 
 // Рішення з причиною в діалозі: без причини — «Provide a reason», заявка не змінюється. Кожне нове відкриття діалогу
 // починає форму заново (ключ раунду), тож помилка попереднього надсилання не лишається на екрані.
-function ReasonDialog({ requestId, label, decision }: { requestId: string; label: string; decision: ReasonDecision }) {
+function ReasonDialog({
+  requestId,
+  label,
+  decision,
+  returnTo,
+}: {
+  requestId: string;
+  label: string;
+  decision: ReasonDecision;
+  returnTo: DecisionReturn;
+}) {
   const [round, setRound] = useState(0);
   const text = REASON_DIALOG[decision];
   return (
@@ -56,18 +67,19 @@ function ReasonDialog({ requestId, label, decision }: { requestId: string; label
           <DialogTitle>{text.title}</DialogTitle>
           <DialogDescription>The requester will see the reason next to the status.</DialogDescription>
         </DialogHeader>
-        <ReasonForm key={round} requestId={requestId} decision={decision} />
+        <ReasonForm key={round} requestId={requestId} decision={decision} returnTo={returnTo} />
       </DialogContent>
     </Dialog>
   );
 }
 
-function ReasonForm({ requestId, decision }: { requestId: string; decision: ReasonDecision }) {
+function ReasonForm({ requestId, decision, returnTo }: { requestId: string; decision: ReasonDecision; returnTo: DecisionReturn }) {
   const [state, action, pending] = useActionState(decidePurchase.bind(null, requestId, decision), idle);
   const text = REASON_DIALOG[decision];
   const fieldId = `${decision}-reason-${requestId}`;
   return (
     <form action={action} className="flex flex-col gap-4">
+      <input type="hidden" name="returnTo" value={returnTo} />
       <div className="flex flex-col gap-2">
         <Label htmlFor={fieldId}>Reason</Label>
         <Textarea id={fieldId} name="reason" rows={3} maxLength={REASON_LIMIT} />
@@ -95,12 +107,15 @@ export function DecisionButtons({
   label,
   rejectedPositions = [],
   onPendingChange,
+  returnTo = "approvals",
 }: {
   requestId: string;
   label: string;
   rejectedPositions?: readonly number[];
   // Поки схвалення зберігається, сторінка блокує «Reject line» — позначки не мають змінюватись під час запиту.
   onPendingChange?: (pending: boolean) => void;
+  // Куди повернутись після рішення: сторінка заявки, відкрита з «Department requests», — туди (decisionReturnPath).
+  returnTo?: DecisionReturn;
 }) {
   const partial = rejectedPositions.length > 0;
   const [approveState, approve, approving] = useActionState(decidePurchase.bind(null, requestId, "approve"), idle);
@@ -110,6 +125,7 @@ export function DecisionButtons({
     <div className="flex flex-col items-end gap-2">
       <div className="flex flex-wrap justify-end gap-2">
         <form action={approve}>
+          <input type="hidden" name="returnTo" value={returnTo} />
           {rejectedPositions.map((p) => (
             <input key={p} type="hidden" name="rejectLine" value={p} />
           ))}
@@ -122,8 +138,8 @@ export function DecisionButtons({
             {approving ? "Approving…" : partial ? "Partially approve" : "Approve"}
           </Button>
         </form>
-        <ReasonDialog requestId={requestId} label={label} decision="return" />
-        <ReasonDialog requestId={requestId} label={label} decision="reject" />
+        <ReasonDialog requestId={requestId} label={label} decision="return" returnTo={returnTo} />
+        <ReasonDialog requestId={requestId} label={label} decision="reject" returnTo={returnTo} />
       </div>
       {approveState.status === "error" ? (
         <Alert variant={approveState.message === messageFor("FORBIDDEN") ? "default" : "destructive"} data-testid="decision-message">

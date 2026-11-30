@@ -185,6 +185,11 @@ describe("сторінка заявки", () => {
     expect(direct).not.toContain("Awaiting decision");
   });
 
+  it("«← Назад»: зі списку «Department requests» (?from=department) — туди", async () => {
+    const html = await render({ from: "department" });
+    expect(html).toMatch(/href="\/department-requests"[^>]*>.*Department requests/);
+  });
+
   it("помилка запиту автора — повідомлення про помилку, а не «—» замість імені", async () => {
     db.authorError = true;
     const html = await render();

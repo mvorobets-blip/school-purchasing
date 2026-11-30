@@ -10,11 +10,14 @@ import { createClient } from "@/lib/supabase/server";
 import { LineDecision } from "./line-decision";
 import { isUuid } from "@/lib/uuid";
 
-// Звідки прийшли: зі списку «Awaiting decision» (?from=approvals) — туди й «← Назад», інакше — «My requests».
+// Звідки прийшли: зі списку «Awaiting decision» (?from=approvals) чи «Department requests» (?from=department) — туди
+// й «← Назад», інакше — «My requests».
 const BACK = {
   approvals: { href: "/approvals", label: "Awaiting decision" },
+  department: { href: "/department-requests", label: "Department requests" },
   requests: { href: "/requests", label: "My requests" },
 };
+const listFrom = (from: unknown): keyof typeof BACK => (from === "approvals" || from === "department" ? from : "requests");
 
 // Сторінка заявки. Бачать автор, схвалювач її відділу й адміністратор (RLS). Іншим — «Not enough permissions» без даних:
 // не розрізняємо «немає» й «чужа», щоб не розкривати вміст (AC-FRM-08, AC-APR-03).
@@ -23,7 +26,8 @@ export default async function RequestPage({ params, searchParams }: PageProps<"/
   if (!user) redirect("/login");
   const { id } = await params;
   const query = await searchParams;
-  const back = query?.from === "approvals" ? BACK.approvals : BACK.requests;
+  const from = listFrom(query?.from);
+  const back = BACK[from];
 
   const forbidden = (
     <ForbiddenCard
@@ -64,7 +68,16 @@ export default async function RequestPage({ params, searchParams }: PageProps<"/
         returnReason={request.return_reason ?? null}
       />
       {/* Кнопки рішення — лише зручність: права (відділ, не автор, статус) перевіряє private.decide_purchase. */}
-      {view.canDecide ? <LineDecision requestId={id} label={number} lines={lines} /> : <RequestLines lines={lines} />}
+      {view.canDecide ? (
+        <LineDecision
+          requestId={id}
+          label={number}
+          lines={lines}
+          returnTo={from === "department" ? "department" : "approvals"}
+        />
+      ) : (
+        <RequestLines lines={lines} />
+      )}
       <RequestHistory history={view.history} failed={view.historyFailed} />
     </>
   );

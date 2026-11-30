@@ -232,4 +232,19 @@ describe("дія decidePurchase", () => {
     expect(state).toEqual({ status: "error", message: "The request has changed. Refresh the page." });
     expect(rpcCalls).toHaveLength(0);
   });
+
+  it("рішення зі сторінки заявки, відкритої з «Department requests» (returnTo=department), — назад до /department-requests", async () => {
+    const approve = form();
+    approve.set("returnTo", "department");
+    await expect(decidePurchase(REQUEST, "approve", idle, approve)).rejects.toThrow("REDIRECT /department-requests?ok=APPROVED");
+    const reject = form("Немає бюджету");
+    reject.set("returnTo", "department");
+    await expect(decidePurchase(REQUEST, "reject", idle, reject)).rejects.toThrow("REDIRECT /department-requests?ok=REJECTED");
+  });
+
+  it("невідоме returnTo (зокрема адреса) — до «Awaiting decision», а не на адресу з форми", async () => {
+    const fd = form();
+    fd.set("returnTo", "https://evil.test/");
+    await expect(decidePurchase(REQUEST, "approve", idle, fd)).rejects.toThrow("REDIRECT /approvals?ok=APPROVED");
+  });
 });

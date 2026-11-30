@@ -10,6 +10,7 @@ import { getCurrentUser } from "@/lib/org/current-user";
 import { messageFor } from "@/lib/org/messages";
 import { Pagination } from "@/components/portal/pagination";
 import { getAwaitingDecision } from "@/lib/purchase/awaiting";
+import { decisionOkText } from "@/lib/purchase/decision-ok";
 import { pageCount, pageFromParam } from "@/lib/purchase/pagination";
 import { formatSubmitted } from "@/lib/purchase/date";
 import { formatRequestNumber } from "@/lib/purchase/number";
@@ -17,13 +18,6 @@ import { PURCHASE_TYPE_LABEL, type PurchaseType } from "@/lib/purchase/form";
 import { createClient } from "@/lib/supabase/server";
 import { cn } from "@/lib/utils";
 import { DecisionButtons } from "./decision-buttons";
-
-const OK_TEXT: Record<string, string> = {
-  APPROVED: "Request approved.",
-  PARTIALLY_APPROVED: "Request partially approved.",
-  REJECTED: "Request rejected.",
-  RETURNED: "Request returned for revision.",
-};
 
 // Список для рішення: подані заявки відділів, які людина схвалює, крім власних (AC-APR-01; матриця прав).
 // Хто не схвалює жодного відділу — «Not enough permissions» без жодної заявки (AC-APR-04).
@@ -54,6 +48,7 @@ export default async function ApprovalsPage({ searchParams }: PageProps<"/approv
   if (deptsRes.error) return <Alert variant="destructive">Could not load requests. Refresh the page.</Alert>;
   const names = new Map(deptsRes.data.map((d) => [d.id, d.name]));
   const requests = awaiting.requests;
+  const okText = decisionOkText(ok);
   // Хто подав: лише ім'я й лише для заявок, які схвалювач бачить (private.request_author_names) — профілі колег закриті.
   const authorsRes = requests.length
     ? await supabase.rpc("request_author_names", { p_request_ids: requests.map((r) => r.id) })
@@ -66,9 +61,9 @@ export default async function ApprovalsPage({ searchParams }: PageProps<"/approv
     <>
       <h1 className="text-2xl font-semibold">Awaiting decision</h1>
 
-      {typeof ok === "string" && Object.hasOwn(OK_TEXT, ok) ? (
+      {okText ? (
         <Alert role="status" data-testid="decision-message">
-          {OK_TEXT[ok]}
+          {okText}
         </Alert>
       ) : null}
 
