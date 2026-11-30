@@ -11,6 +11,8 @@ const data: { approverOf: { department_id: string }[]; requests: Record<string, 
 };
 const filters: string[] = [];
 let authorError = false;
+// Ім'я автора, яке повертає request_author_names для r1 (null — у профілі немає ні імені, ні email).
+let authorName: string | null = "Andrii Demo First";
 // Таблиця, запит до якої має повернути помилку (membership чи count) — перевірка шляхів помилки завантаження.
 let failTable: string | null = null;
 let failHead = false;
@@ -78,7 +80,7 @@ vi.mock("@/lib/supabase/server", () => ({
         rpc: async () =>
           authorError
             ? { data: null, error: { message: "boom" } }
-            : { data: [{ request_id: "r1", author_name: "Andrii Demo First" }], error: null },
+            : { data: [{ request_id: "r1", author_name: authorName }], error: null },
       },
     ),
 }));
@@ -103,6 +105,7 @@ describe("сторінка «Department requests»", () => {
     data.requests = [];
     filters.length = 0;
     authorError = false;
+    authorName = "Andrii Demo First";
     failTable = null;
     failHead = false;
   });
@@ -173,6 +176,14 @@ describe("сторінка «Department requests»", () => {
     expect(statuses).toEqual(["Awaiting approval", "Approved", "Partially approved", "Returned for revision", "Rejected"]);
     expect(html).toMatch(/data-testid="department-request-author"[^>]*>Andrii Demo First</);
     expect(html).toContain("Primary School");
+  });
+
+  it("автор без імені (author_name null) — «—» у стовпці «Author»", async () => {
+    data.approverOf = [{ department_id: "d1" }];
+    data.requests = [request("r1", "approved")];
+    authorName = null;
+    const html = await render();
+    expect(html).toMatch(/data-testid="department-request-author"[^>]*>—</);
   });
 
   it("рядок веде на сторінку заявки з ?from=department", async () => {
