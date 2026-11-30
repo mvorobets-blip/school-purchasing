@@ -98,6 +98,23 @@ describe("«Department requests» (база)", () => {
     expect(visible.map((r) => r.id)).toEqual([primary.pending]);
   });
 
+  it("схвалювач двох відділів бачить заявки обох відділів, але не третього; кожен відділ окремо — так само", async () => {
+    const PETRO = t.users["pm-approver@example.test"];
+    await t.asService(
+      `insert into public.department_members (department_id, profile_id, is_approver) values ($1, $3, true), ($2, $3, true)`,
+      [dept["Початкова школа"], dept["Вища школа"], PETRO],
+    );
+    const high = await submit(ADMIN, "Вища школа");
+    const ids = await departmentList(PETRO);
+    expect(ids).toEqual([...Object.values(primary), mariaOwn, high].sort());
+    expect(ids).not.toContain(office);
+    // Той самий результат, якщо запитати відділи по одному: RLS перевіряє кожен відділ окремо.
+    const one = (d: string) =>
+      t.asUser<{ id: string }>(PETRO, "select id from public.purchase_requests where department_id = $1", [dept[d]]);
+    expect((await one("Вища школа")).map((r) => r.id)).toEqual([high]);
+    expect(await one("Офіс")).toHaveLength(0);
+  });
+
   it("ім'я автора (request_author_names) схвалювач отримує для заявок відділу в будь-якому статусі, для «Офісу» — ні", async () => {
     const ids = [primary.approved, primary.rejected, office];
     const rows = await t.asUser<{ request_id: string }>(MARIA, "select request_id from public.request_author_names($1::uuid[])", [ids]);
