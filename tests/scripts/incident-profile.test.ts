@@ -62,9 +62,11 @@ describe("профіль «лише пропонує» (R08)", () => {
       expect(mcpRules.filter((r) => r.includes("*"))).toEqual([]);
     });
 
-    it(`${name}: інструменти, що вміють показати значення змінних чи виконати довільний SQL, — лише з питанням`, () => {
-      expect(perms.ask).toEqual(expect.arrayContaining(["mcp__vercel__filter_project_envs", "mcp__supabase__execute_sql"]));
+    it(`${name}: інструменти, що вміють показати значення змінних чи виконати довільний SQL, — не без питання`, () => {
+      expect(perms.ask).toContain("mcp__supabase__execute_sql");
       expect(perms.allow ?? []).not.toContain("mcp__vercel__filter_project_envs");
+      expect(perms.allow ?? []).not.toContain("mcp__supabase__execute_sql");
+      expect([...(perms.ask ?? []), ...(perms.deny ?? [])]).toContain("mcp__vercel__filter_project_envs");
     });
 
     // `vercel` без підкоманди = `vercel deploy` (`vercel --yes` розгортає), тож `*vercel deploy*` його не ловить (CodeRabbit PR 101).
@@ -86,6 +88,15 @@ describe("профіль «лише пропонує» (R08)", () => {
     expect(incident.deny).toEqual(expect.arrayContaining(["Edit", "Write", "Bash(git push*)", "Read(.env*)"]));
     // `git diff --output=<файл>` пише файл попри deny на Edit/Write (CodeRabbit PR 101).
     expect(incident.deny).toEqual(expect.arrayContaining(["Bash(git diff *--output*)", "PowerShell(git diff *--output*)"]));
+  });
+
+  // Порада викладача WS11 (koldovsky/2026-quitcode-11-devops-operations-hw#4): відповідь filter_project_envs профіль кладе
+  // в чат з агентом, а значення змінних для розбору не потрібні (дріл 23.11 обійшовся без нього) — тож у дрілі deny.
+  // Щоденний профіль лишає ask: розробник сам вирішує, чи показати агенту список змінних.
+  it("профіль дрілу: filter_project_envs — у deny, не в ask; щоденний — з питанням", () => {
+    expect(incident.deny).toContain("mcp__vercel__filter_project_envs");
+    expect(incident.ask ?? []).not.toContain("mcp__vercel__filter_project_envs");
+    expect(daily.ask).toContain("mcp__vercel__filter_project_envs");
   });
 
   it(".mcp.incident.json: Supabase лише на читання й лише проєкт staging; Vercel через OAuth; токенів у файлі немає", () => {

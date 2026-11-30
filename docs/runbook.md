@@ -239,7 +239,9 @@ from w;
 
 Агент читає деплої, журнали й код і **пропонує** причину та виправлення. Запис через MCP Vercel і Supabase заборонений
 поіменно (`.claude/settings.incident.json`, ті самі заборони — у щоденному `.claude/settings.json`), Supabase
-підключено з `read_only=true` і ref **staging**, редагування файлів і `git push` заборонено, режим plan.
+підключено з `read_only=true` і ref **staging**, редагування файлів і `git push` заборонено, режим plan. Значень
+змінних Vercel агент у профілі дрілу не бачить: `filter_project_envs` — у `deny` (у щоденному профілі — з питанням);
+для розбору досить `supabaseRef` з `/api/health` і назви змінної з рядка smoke.
 
 ```bash
 claude --settings .claude/settings.incident.json --mcp-config .mcp.incident.json --strict-mcp-config --permission-mode plan
