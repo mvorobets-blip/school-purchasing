@@ -3,6 +3,7 @@
 import {
   Building2,
   ClipboardList,
+  Files,
   Inbox,
   ChevronDown,
   ChevronsUpDown,
@@ -16,6 +17,7 @@ import {
 } from "lucide-react";
 import Link from "next/link";
 import { usePathname, useSearchParams } from "next/navigation";
+import { isActive } from "@/components/portal/sidebar-active";
 import { ThemeToggle } from "@/components/portal/theme-toggle";
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible";
@@ -75,6 +77,8 @@ function sectionsFor(user: SidebarUser): Section[] {
       { href: "/requests", label: "My requests", icon: ClipboardList },
       // Список для рішення — лише схвалювачам (AC-APR-04: заявник його не бачить).
       ...(user.isApprover ? [{ href: "/approvals", label: "Awaiting decision", icon: Inbox, count: user.awaitingCount }] : []),
+      // Усі заявки відділів, які людина схвалює (матриця прав, «Бачити заявки»), — теж лише схвалювачам.
+      ...(user.isApprover ? [{ href: "/department-requests", label: "Department requests", icon: Files }] : []),
     ],
   });
   if (user.isAdmin) {
@@ -89,21 +93,11 @@ function sectionsFor(user: SidebarUser): Section[] {
   return sections;
 }
 
-// «Мої заявки» активні й на сторінці заявки, але не на «Новій закупівлі».
-// Сторінка заявки, відкрита зі списку для рішення (?from=approvals), — «ви тут» на «Awaiting decision», а не «My requests».
-const isActive = (pathname: string, href: string, fromApprovals: boolean) => {
-  if (href === "/") return pathname === "/";
-  const requestPage = pathname.startsWith("/requests/") && pathname !== "/requests/new";
-  if (href === "/requests") return pathname === "/requests" || (requestPage && !fromApprovals);
-  if (href === "/approvals") return pathname.startsWith("/approvals") || (requestPage && fromApprovals);
-  return pathname.startsWith(href);
-};
-
 // Бічна панель порталу: розгорнута — з підписами, згорнута — тонка смуга з іконками й підказками (collapsible="icon");
 // на телефоні — висувна панель. Стан згортання пам'ятає cookie sidebar_state (компонент shadcn/ui).
 export function AppSidebar({ user, signOut }: { user: SidebarUser; signOut: () => Promise<void> }) {
   const pathname = usePathname();
-  const fromApprovals = useSearchParams().get("from") === "approvals";
+  const from = useSearchParams().get("from");
 
   return (
     <Sidebar collapsible="icon">
@@ -143,7 +137,7 @@ export function AppSidebar({ user, signOut }: { user: SidebarUser; signOut: () =
                     {section.pages.map((page) => (
                       <SidebarMenuItem key={page.href}>
                         <SidebarMenuButton
-                          isActive={isActive(pathname, page.href, fromApprovals)}
+                          isActive={isActive(pathname, page.href, from)}
                           tooltip={page.label}
                           render={<Link href={page.href} />}
                           className="data-active:rounded-l-none data-active:border-l-2 data-active:border-sidebar-primary data-active:font-medium"

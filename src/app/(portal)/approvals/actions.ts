@@ -4,6 +4,7 @@ import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { getCurrentUser } from "@/lib/org/current-user";
 import { messageFor } from "@/lib/org/messages";
+import { decisionReturnPath } from "@/lib/purchase/decision-ok";
 import { isTextLengthError, REASON_LIMIT, REASON_TOO_LONG, textLength } from "@/lib/purchase/form";
 import { createClient } from "@/lib/supabase/server";
 import { isUuid } from "@/lib/uuid";
@@ -52,7 +53,8 @@ function entryRefusal(user: Awaited<ReturnType<typeof getCurrentUser>>, requestI
 
 // Рішення схвалювача. Права (схвалювач відділу, не автор, статус «Очікує схвалення», причина для відхилення) перевіряє
 // private.decide_purchase у базі: дію можна викликати напряму (AC-APR-03, 04, 05). Порожня причина — «Provide a reason»
-// без звернення до бази (AC-APR-06); успіх — назад до списку з повідомленням.
+// без звернення до бази (AC-APR-06); успіх — назад до списку з повідомленням («Awaiting decision» або, з поля
+// returnTo=department, «Department requests»).
 export async function decidePurchase(
   requestId: string,
   decision: "approve" | "reject" | "return",
@@ -82,7 +84,8 @@ export async function decidePurchase(
   if (error) return { status: "error", message: errorMessage(error) };
 
   revalidatePath("/approvals");
+  revalidatePath("/department-requests");
   revalidatePath("/requests");
   const ok = OK_CODE[decision] ?? (rejected.length > 0 ? "PARTIALLY_APPROVED" : "APPROVED");
-  redirect(`/approvals?ok=${ok}`);
+  redirect(`${decisionReturnPath(formData.get("returnTo"))}?ok=${ok}`);
 }

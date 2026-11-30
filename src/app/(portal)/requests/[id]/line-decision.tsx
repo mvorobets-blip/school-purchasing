@@ -3,13 +3,24 @@
 import { useState } from "react";
 import { DecisionButtons } from "@/app/(portal)/approvals/decision-buttons";
 import { RequestLines } from "@/components/portal/request-sections";
+import type { DecisionReturn } from "@/lib/purchase/decision-ok";
 
 type Line = { position: number; name: string; purpose: string; quantity: number; price: number; status?: string | null };
 
 // Рішення на сторінці заявки (AC-DEC-01): схвалювач позначає «Reject line», основна кнопка — «Approve» без позначених і
 // «Partially approve» з ними; усі позначені база відхиляє — «All lines are rejected: reject the whole request».
 // Поруч — «Reject» з причиною (зріз 2). Права перевіряє private.decide_purchase.
-export function LineDecision({ requestId, label, lines }: { requestId: string; label: string; lines: readonly Line[] }) {
+export function LineDecision({
+  requestId,
+  label,
+  lines,
+  returnTo,
+}: {
+  requestId: string;
+  label: string;
+  lines: readonly Line[];
+  returnTo: DecisionReturn;
+}) {
   const [rejected, setRejected] = useState<ReadonlySet<number>>(new Set());
   // Поки схвалення зберігається — позначки заблоковано; після відповіді (зокрема помилки) знову доступні.
   const [pending, setPending] = useState(false);
@@ -31,6 +42,7 @@ export function LineDecision({ requestId, label, lines }: { requestId: string; l
         label={label}
         rejectedPositions={[...rejected].sort((a, b) => a - b)}
         onPendingChange={setPending}
+        returnTo={returnTo}
       />
     </>
   );

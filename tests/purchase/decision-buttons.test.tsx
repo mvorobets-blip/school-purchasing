@@ -23,6 +23,15 @@ vi.mock("react", async (importOriginal) => {
 });
 
 describe("DecisionButtons", () => {
+  it("returnTo іде прихованим полем у форму схвалення: за замовчуванням approvals, зі сторінки відділу — department", () => {
+    expect(renderToStaticMarkup(<DecisionButtons requestId={ID} label="PUR-1" />)).toMatch(
+      /<input type="hidden" name="returnTo" value="approvals"\/?>/,
+    );
+    expect(renderToStaticMarkup(<DecisionButtons requestId={ID} label="PUR-1" returnTo="department" />)).toMatch(
+      /<input type="hidden" name="returnTo" value="department"\/?>/,
+    );
+  });
+
   it("AC-DEC-01: позначено рядок 2 — у формі приховане rejectLine=2, кнопка «Partially approve»", () => {
     const html = renderToStaticMarkup(<DecisionButtons requestId={ID} label="PUR-1" rejectedPositions={[2]} />);
     expect(html).toMatch(/<input type="hidden" name="rejectLine" value="2"\/?>/);
